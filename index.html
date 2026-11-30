@@ -142,10 +142,19 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
 #splash { position: fixed; inset: 0; z-index: 100; background: #16224a center/cover no-repeat;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
   padding-bottom: calc(env(safe-area-inset-bottom) + 56px); transition: opacity .35s; }
-#splash.photo::before { content: ""; position: absolute; inset: 0;
+/* 사진은 흑백으로 시작해 천천히 컬러가 된다. 글자는 영향 없게 사진만 따로 둔 층에 */
+/* 네 컷 사진처럼 세로로 긴 사진도 잘리지 않게 전체를 보이고, 남는 곳은 검은색 */
+#splash.photo { background: #000; }
+#splash .bg { position: absolute; inset: 0; background: center/contain no-repeat; display: none; }
+#splash.photo .bg { display: block; animation: colorize 2.2s ease-in .3s both; }
+@keyframes colorize {
+  from { filter: grayscale(1) brightness(.9); transform: scale(1.06); }
+  to   { filter: grayscale(0) brightness(1); transform: scale(1); }
+}
+#splash.photo::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(transparent 55%, rgba(0,0,0,.55)); }
-#splash .logo { position: relative; color: #fff; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
-#splash .msg { position: relative; color: rgba(255,255,255,.8); font-size: 13px; margin-top: 6px; min-height: 18px; }
+#splash .logo { position: relative; z-index: 1; color: #fff; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+#splash .msg { position: relative; z-index: 1; color: rgba(255,255,255,.8); font-size: 13px; margin-top: 6px; min-height: 18px; }
 #splash.hide { opacity: 0; pointer-events: none; }
 #login { display: none; padding: calc(env(safe-area-inset-top) + 80px) 24px 24px; max-width: 420px; margin: 0 auto; }
 #login h2 { font-size: 22px; margin: 0 0 8px; }
@@ -165,7 +174,7 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
 </style>
 </head>
 <body>
-<div id="splash"><div class="logo">경매</div><div class="msg" id="splashMsg"></div></div>
+<div id="splash"><div class="bg" id="splashBg"></div><div class="logo">경매</div><div class="msg" id="splashMsg"></div></div>
 
 <div id="login">
   <h2>경매</h2>
@@ -207,7 +216,8 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
 // 주소는 공개돼도 된다: 비밀번호 없이는 아무것도 못 읽고, 틀리면 잠긴다.
 var API = "https://script.google.com/macros/s/AKfycbw0slA8_77nO2pPYjUlRPxOAaUNMVYEwwxFknEUw7I5-7YPUQMNihxmOG1j1EUndc_0eg/exec";
 var K = { pw: "gm-pw", data: "gm-data", photo: "gm-photo", favs: "gm-favs-local", view: "gm-view" };
-var SPLASH_MIN = 900;      // 로딩 사진을 적어도 이만큼은 보여 준다(ms)
+var SPLASH_MIN = 900;      // 로딩 화면을 적어도 이만큼은 보여 준다(ms)
+var SPLASH_PHOTO = 2800;   // 사진이 있으면 컬러가 다 될 때까지(.3s 기다림 + 2.2s 변환 + 잠깐 멈춤)
 var STALE_MS = 10 * 60e3;  // 다시 열었을 때 이보다 오래됐으면 새로 받는다
 
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -229,14 +239,23 @@ function saveView() { lsSet(K.view, JSON.stringify({ tab: st.tab, mine: st.mine,
 
 // --- 로딩 화면 ---------------------------------------------------------
 var splashAt = Date.now();
-(function () {
-  var p = lsGet(K.photo), s = document.getElementById("splash");
-  if (p) { s.style.backgroundImage = "url(" + p + ")"; s.classList.add("photo"); }
-})();
+function setSplashPhoto(p) {
+  var s = document.getElementById("splash");
+  document.getElementById("splashBg").style.backgroundImage = p ? "url(" + p + ")" : "";
+  s.classList.toggle("photo", !!p);
+}
+setSplashPhoto(lsGet(K.photo));
 function splashMsg(t) { document.getElementById("splashMsg").textContent = t || ""; }
 function hideSplash() {
-  var wait = Math.max(0, SPLASH_MIN - (Date.now() - splashAt));
+  var min = lsGet(K.photo) ? SPLASH_PHOTO : SPLASH_MIN;
+  var wait = Math.max(0, min - (Date.now() - splashAt));
   setTimeout(function () { document.getElementById("splash").classList.add("hide"); }, wait);
+}
+function replaySplash() {   // 설정의 '미리 보기': 효과를 처음부터 다시
+  var s = document.getElementById("splash"), bg = document.getElementById("splashBg");
+  splashMsg(""); s.classList.remove("hide");
+  bg.style.animation = "none"; void bg.offsetWidth; bg.style.animation = "";
+  splashAt = Date.now(); hideSplash();
 }
 
 // --- 데이터 받기 -------------------------------------------------------
@@ -481,7 +500,7 @@ function settings() {
     '<button class="opt" data-a="refresh">지금 새로 받기 <small style="color:var(--sub)">(' + when + ')</small></button>' +
     '<div class="row"><div class="photo-prev" style="' + (p ? "background-image:url(" + p + ")" : "") + '"></div><div>' +
       '<button class="opt" data-a="photo">' + (p ? "로딩 사진 바꾸기" : "로딩 사진 고르기") + '</button>' +
-      (p ? '<button class="opt" data-a="nophoto">로딩 사진 지우기</button>' : "") +
+      (p ? '<button class="opt" data-a="preview">미리 보기</button><button class="opt" data-a="nophoto">로딩 사진 지우기</button>' : "") +
       '<div class="desc" style="margin:2px 0 0">사진은 이 핸드폰에만 저장됩니다.</div></div></div>' +
     '<button class="opt" data-a="logout">로그아웃</button>';
   openSheet();
@@ -490,7 +509,8 @@ function settings() {
     var a = b.dataset.a;
     if (a === "refresh") { b.textContent = "받는 중…"; refresh(lsGet(K.pw), true).then(closeSheet).catch(function (er) { closeSheet(); onRefreshError(er); }); }
     if (a === "photo") document.getElementById("photoFile").click();
-    if (a === "nophoto") { lsSet(K.photo, null); settings(); }
+    if (a === "nophoto") { lsSet(K.photo, null); setSplashPhoto(null); settings(); }
+    if (a === "preview") { closeSheet(); replaySplash(); }
     if (a === "logout") { lsSet(K.pw, null); lsSet(K.data, null); closeSheet(); showLogin(""); }
   };
 }
@@ -509,7 +529,7 @@ document.getElementById("photoFile").onchange = function () {
     var q = 0.85, data = c.toDataURL("image/jpeg", q);
     while (data.length > 1.5e6 && q > 0.4) { q -= 0.15; data = c.toDataURL("image/jpeg", q); }
     if (!lsSet(K.photo, data)) { alert("사진을 저장하지 못했습니다. 더 작은 사진을 골라 주세요."); return; }
-    var sp = document.getElementById("splash"); sp.style.backgroundImage = "url(" + data + ")"; sp.classList.add("photo");
+    setSplashPhoto(data);
     settings();
   };
   img.onerror = function () { URL.revokeObjectURL(url); alert("이 사진은 열 수 없습니다."); };
