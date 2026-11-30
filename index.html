@@ -237,7 +237,7 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
 // 로딩 사진도 같은 곳에서 받는다(이 화면 코드는 공개 저장소라 사진을 두지 않는다).
 var API = "https://script.google.com/macros/s/AKfycbw0slA8_77nO2pPYjUlRPxOAaUNMVYEwwxFknEUw7I5-7YPUQMNihxmOG1j1EUndc_0eg/exec";
 var K = { pw: "gm-pw", data: "gm-data", photo: "gm-photo", photoVer: "gm-photo-ver", photoAr: "gm-photo-ar",
-          favs: "gm-favs-local", view: "gm-view", filter: "gm-filter" };
+          favsOld: "gm-favs-local", pending: "gm-fav-pending", view: "gm-view", filter: "gm-filter" };
 var SPLASH_MIN = 600;      // 사진이 없을 때 로딩 화면을 적어도 이만큼(ms)
 var SPLASH_PHOTO = 1750;   // 사진이 있으면 네 컷이 다 컬러가 될 때까지(마지막 .all 이 1.3s+.25s)
 var STALE_MS = 10 * 60e3;  // 다시 열었을 때 이보다 오래됐으면 새로 받는다
@@ -256,8 +256,13 @@ var view = lsJSON(K.view, {});
 var SORTS = { date: "기일순", price_asc: "최저가 낮은 순", price_desc: "최저가 높은 순", ratio: "실거래 대비 싼 순" };
 var st = { tab: { all: 1, sin: 1, fav: 1 }[view.tab] ? view.tab : "all",
            sort: SORTS[view.sort] ? view.sort : "date", q: "", favs: {} };
-// 찜을 구글로 보내는 건 다음 단계. 그 전까지 이 핸드폰에서 누른 찜은 여기 따로 둔다 { id: true|false }
-var localFavs = lsJSON(K.favs, {});
+// 찜: 누르면 구글 시트 favq 에 쌓고(PC 가 받아 반영), 못 보낸 것은 여기 모아 뒀다가 다시 보낸다 [{id, fav}]
+var pending = lsJSON(K.pending, []);
+(function () {   // 예전(이 핸드폰에만 저장하던 때) 찜을 한 번 옮긴다
+  var old = lsJSON(K.favsOld, null); if (!old) return;
+  Object.keys(old).forEach(function (id) { pending.push({ id: id, fav: !!old[id] }); });
+  lsSet(K.pending, JSON.stringify(pending)); lsSet(K.favsOld, null);
+})();
 function saveView() { lsSet(K.view, JSON.stringify({ tab: st.tab, sort: st.sort })); }
 
 // --- 필터: 이 핸드폰에 저장. 처음엔 PC [이 값을 기본으로] 값에서 시작 ------------------
@@ -330,9 +335,33 @@ function useData(d) {
     BY_ID[x.id] = x; if (x.sigungu) GU_SIDO[x.sigungu] = x.sido;
     if (x.fav) st.favs[x.id] = true;
   });
-  Object.keys(localFavs).forEach(function (id) { if (localFavs[id]) st.favs[id] = true; else delete st.favs[id]; });
+  applyFavs();
   var u = (DATA.updated || "").replace("T", " ").slice(5, 16).replace("-", "/");
   document.getElementById("updated").textContent = u ? u + " 기준" : "";
+}
+// PC 목록의 찜 위에, 아직 PC 가 반영 안 한 핸드폰 찜(시트 favq), 그 위에 못 보낸 것을 차례로 얹는다
+function applyFavs() {
+  st.favs = {};
+  DATA.items.forEach(function (x) { if (x.fav) st.favs[x.id] = true; });
+  (DATA.favq || []).concat(pending).forEach(function (e) { if (e.fav) st.favs[e.id] = true; else delete st.favs[e.id]; });
+}
+var sending = false;
+function sendPending() {
+  var pw = lsGet(K.pw);
+  if (sending || !pending.length || !pw) return;
+  sending = true;
+  var e = pending[0];
+  fetch(API, { method: "POST", body: JSON.stringify({ action: "fav", pw: pw, id: e.id, fav: e.fav }) })
+    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      sending = false;
+      if (!r.ok) return;                        // 비밀번호 문제 등. 목록 받을 때 처리된다
+      pending.shift(); lsSet(K.pending, JSON.stringify(pending));
+      DATA.favq = (DATA.favq || []).concat([{ at: r.at, id: e.id, fav: e.fav }]);
+      lsSet(K.data, JSON.stringify(DATA));
+      sendPending();
+    })
+    .catch(function () { sending = false; });  // 인터넷이 없으면 다음에
 }
 function notice(t) { document.getElementById("notice").innerHTML = t ? '<div class="notice">' + esc(t) + "</div>" : ""; }
 function errText(e) {
@@ -347,6 +376,7 @@ function refresh(pw, quiet) {
     loadedAt = Date.now(); TODAY = kstToday();
     useData(d); notice(""); render();
     syncPhoto(pw, d.photo_ver || "");
+    sendPending();
     return true;
   });
 }
@@ -406,6 +436,7 @@ document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible" || !lsGet(K.pw)) return;
   if (kstToday() !== TODAY) { TODAY = kstToday(); render(); }
   if (Date.now() - loadedAt > STALE_MS) refresh(lsGet(K.pw), true).catch(onRefreshError);
+  else sendPending();
 });
 
 // --- 화면 그리기 (목업 A 한 줄 요약형) -----------------------------------
@@ -660,10 +691,9 @@ document.getElementById("q").oninput = function (e) { st.q = e.target.value; ren
 document.getElementById("list").onclick = function (e) {
   var s = e.target.closest("[data-star]");
   if (s) {
-    var id = s.dataset.star, on = !st.favs[id];
-    if (on) st.favs[id] = true; else delete st.favs[id];
-    localFavs[id] = on; lsSet(K.favs, JSON.stringify(localFavs));
-    render(); return;
+    var id = s.dataset.star;
+    pending.push({ id: id, fav: !st.favs[id] }); lsSet(K.pending, JSON.stringify(pending));
+    applyFavs(); render(); sendPending(); return;
   }
   if (e.target.closest("a")) return;
   var c = e.target.closest(".card"); if (c && BY_ID[c.dataset.id]) detail(BY_ID[c.dataset.id]);
