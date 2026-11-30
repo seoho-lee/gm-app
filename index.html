@@ -138,23 +138,26 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
 .sheet .opt.on { color: var(--accent); font-weight: 700; }
 .sheet .desc { font-size: 13px; color: var(--sub); line-height: 1.6; margin: 0 0 8px; }
 
-/* 로딩 화면: 내 사진이 있으면 꽉 채워 보여 준다 */
-#splash { position: fixed; inset: 0; z-index: 100; background: #16224a center/cover no-repeat;
+/* 로딩 화면: 네 컷 사진이 흑백으로 떴다가 한 컷씩(좌상→우상→좌하→우하) 컬러, 마지막에 글자·테두리.
+   다 찰 때까지(약 1.6초) 데이터가 먼저 와도 기다린다 */
+#splash { position: fixed; inset: 0; z-index: 100; background: #16224a;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
   padding-bottom: calc(env(safe-area-inset-bottom) + 56px); transition: opacity .35s; }
-/* 사진은 흑백으로 시작해 천천히 컬러가 된다. 글자는 영향 없게 사진만 따로 둔 층에 */
-/* 네 컷 사진처럼 세로로 긴 사진도 잘리지 않게 전체를 보이고, 남는 곳은 검은색 */
 #splash.photo { background: #000; }
-#splash .bg { position: absolute; inset: 0; background: center/contain no-repeat; display: none; }
-#splash.photo .bg { display: block; animation: colorize 2.2s ease-in .3s both; }
-@keyframes colorize {
-  from { filter: grayscale(1) brightness(.9); transform: scale(1.06); }
-  to   { filter: grayscale(0) brightness(1); transform: scale(1); }
-}
-#splash.photo::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(transparent 55%, rgba(0,0,0,.55)); }
+#splash .ph { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  width: 100%; aspect-ratio: var(--ar, 2 / 3); display: none; }
+#splash.photo .ph { display: block; }
+#splash .ph i { position: absolute; inset: 0; background: center / cover no-repeat; }
+#splash .ph .off { filter: grayscale(1) brightness(.85); }
+#splash .ph .on { opacity: 0; animation: pop .25s ease-out forwards; }   /* 아래 칸별 delay 가 이 줄보다 구체적이어야 안 덮인다 */
+#splash .ph .k1 { clip-path: inset(10.2% 50.9% 50.7% 2.2%); animation-delay: .1s; }
+#splash .ph .k2 { clip-path: inset(10.2% 2.1% 50.7% 51%); animation-delay: .4s; }
+#splash .ph .k3 { clip-path: inset(50.7% 50.9% 10.2% 2.2%); animation-delay: .7s; }
+#splash .ph .k4 { clip-path: inset(50.7% 2.1% 10.2% 51%); animation-delay: 1s; }
+#splash .ph .all { animation-delay: 1.3s; }
+@keyframes pop { to { opacity: 1; } }
 #splash .logo { position: relative; z-index: 1; color: #fff; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
-#splash.photo .logo { display: none; }   /* 사진이 있으면 글자 없이 사진만 */
+#splash.photo .logo { display: none; }
 #splash .msg { position: relative; z-index: 1; color: rgba(255,255,255,.8); font-size: 13px; margin-top: 6px; min-height: 18px; }
 #splash.hide { opacity: 0; pointer-events: none; }
 #login { display: none; padding: calc(env(safe-area-inset-top) + 80px) 24px 24px; max-width: 420px; margin: 0 auto; }
@@ -169,13 +172,32 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
 .top .right { display: flex; align-items: baseline; }
 .notice { margin: 8px 16px 0; padding: 8px 12px; border-radius: 10px; font-size: 13px;
   background: var(--warn-soft); color: var(--warn); }
+/* 필터 창 */
+.fsec { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
+.fsec .lab { font-size: 13px; font-weight: 700; color: var(--sub); margin-bottom: 8px; }
+.fsec .row2 { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.fsec input.n { width: 72px; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: right; }
+.fsec .hint { font-size: 12px; color: var(--sub); margin-top: 6px; }
+.tg { display: flex; flex-wrap: wrap; gap: 6px; }
+.tg + .tg { margin-top: 8px; }
+.tg button { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px;
+  padding: 6px 11px; border-radius: 999px; }
+.tg button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.tg button small { color: var(--sub); margin-left: 3px; }
+.fbtns { display: flex; gap: 8px; padding-top: 12px; }
+.fbtns button { flex: 1; font: inherit; font-size: 15px; font-weight: 600; padding: 12px 0; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.fbtns button.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sheet .scroll { max-height: 78vh; overflow-y: auto; }
 .sheet .photo-prev { width: 64px; height: 96px; border-radius: 8px; background: var(--chip) center/cover; flex: none; }
 .sheet .row { display: flex; gap: 12px; align-items: center; padding: 8px 0 12px; border-bottom: 1px solid var(--line); }
 .sheet .row .opt { border: 0; padding: 6px 0; }
 </style>
 </head>
 <body>
-<div id="splash"><div class="bg" id="splashBg"></div><div class="logo">경매</div><div class="msg" id="splashMsg"></div></div>
+<div id="splash"><div class="ph" id="splashPh"><i class="off"></i><i class="on k1"></i><i class="on k2"></i><i class="on k3"></i><i class="on k4"></i><i class="on all"></i></div>
+  <div class="logo">경매</div><div class="msg" id="splashMsg"></div></div>
 
 <div id="login">
   <h2>경매</h2>
@@ -193,14 +215,12 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
       <span class="right"><span class="updated" id="updated"></span><button class="gear" id="gear" aria-label="설정">⚙</button></span></div>
     <div class="tabs" id="tabs">
       <button data-tab="all" class="on">전체<span class="n"></span></button>
-      <button data-tab="new">오늘 신규<span class="n"></span></button>
+      <button data-tab="sin">신건<span class="n"></span></button>
       <button data-tab="fav">찜<span class="n"></span></button>
     </div>
     <div class="chips" id="chips">
-      <button class="chip on" data-k="mine">내 조건</button>
-      <button class="chip" data-k="region">서울·경기</button>
+      <button class="chip on" data-k="filter">필터</button>
       <button class="chip" data-k="sort">기일순</button>
-      <button class="chip" data-k="fail">유찰 전체</button>
     </div>
     <input class="search" id="q" type="search" placeholder="단지명·동·사건번호 검색">
   </header>
@@ -210,16 +230,18 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
 </div>
 <div class="sheet-bg" id="sheetBg"></div>
 <div class="sheet" id="sheet"></div>
-<input type="file" id="photoFile" accept="image/*" style="display:none">
 
 <script>
 // 데이터는 개인 구글 계정의 Apps Script(gas/Code.gs)에서 비밀번호로 받는다.
 // 주소는 공개돼도 된다: 비밀번호 없이는 아무것도 못 읽고, 틀리면 잠긴다.
+// 로딩 사진도 같은 곳에서 받는다(이 화면 코드는 공개 저장소라 사진을 두지 않는다).
 var API = "https://script.google.com/macros/s/AKfycbw0slA8_77nO2pPYjUlRPxOAaUNMVYEwwxFknEUw7I5-7YPUQMNihxmOG1j1EUndc_0eg/exec";
-var K = { pw: "gm-pw", data: "gm-data", photo: "gm-photo", favs: "gm-favs-local", view: "gm-view" };
-var SPLASH_MIN = 900;      // 로딩 화면을 적어도 이만큼은 보여 준다(ms)
-var SPLASH_PHOTO = 2800;   // 사진이 있으면 컬러가 다 될 때까지(.3s 기다림 + 2.2s 변환 + 잠깐 멈춤)
+var K = { pw: "gm-pw", data: "gm-data", photo: "gm-photo", photoVer: "gm-photo-ver", photoAr: "gm-photo-ar",
+          favs: "gm-favs-local", view: "gm-view", filter: "gm-filter" };
+var SPLASH_MIN = 600;      // 사진이 없을 때 로딩 화면을 적어도 이만큼(ms)
+var SPLASH_PHOTO = 1750;   // 사진이 있으면 네 컷이 다 컬러가 될 때까지(마지막 .all 이 1.3s+.25s)
 var STALE_MS = 10 * 60e3;  // 다시 열었을 때 이보다 오래됐으면 새로 받는다
+var PYEONG = 3.3058;       // 1평 = 3.3058㎡
 
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
@@ -229,44 +251,85 @@ function kstToday() {   // 핸드폰 시간대와 상관없이 한국 날짜
   return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 }
 var TODAY = kstToday();
-var DATA = { items: [], defaults: {}, updated: "" }, D = {}, BY_ID = {}, loadedAt = 0;
+var DATA = { items: [], defaults: {}, updated: "" }, D = {}, BY_ID = {}, GU_SIDO = {}, loadedAt = 0;
 var view = lsJSON(K.view, {});
-var st = { tab: view.tab || "all", mine: view.mine !== false, region: view.region || "", sort: view.sort || "date",
-           fail: view.fail || 0, q: "", favs: {} };
+var SORTS = { date: "기일순", price_asc: "최저가 낮은 순", price_desc: "최저가 높은 순", ratio: "실거래 대비 싼 순" };
+var st = { tab: { all: 1, sin: 1, fav: 1 }[view.tab] ? view.tab : "all",
+           sort: SORTS[view.sort] ? view.sort : "date", q: "", favs: {} };
 // 찜을 구글로 보내는 건 다음 단계. 그 전까지 이 핸드폰에서 누른 찜은 여기 따로 둔다 { id: true|false }
 var localFavs = lsJSON(K.favs, {});
+function saveView() { lsSet(K.view, JSON.stringify({ tab: st.tab, sort: st.sort })); }
 
-function saveView() { lsSet(K.view, JSON.stringify({ tab: st.tab, mine: st.mine, region: st.region, sort: st.sort, fail: st.fail })); }
+// --- 필터: 이 핸드폰에 저장. 처음엔 PC [이 값을 기본으로] 값에서 시작 ------------------
+function pcFilter() {
+  return { on: true, sidos: [], gus: [],
+           pmin: D.pmin || 0, pmax: D.pmax || 0,
+           plo: D.area_lo ? Math.round(D.area_lo / PYEONG) : 0, phi: D.area_hi ? Math.round(D.area_hi / PYEONG) : 0,
+           lowMax: D.low_max || 0, hhldMin: D.hhld_min || 0, fail: 0 };
+}
+function getF() { return lsJSON(K.filter, null) || pcFilter(); }
+function filterOk(x, f) {
+  if (f.sidos.length && f.sidos.indexOf(x.sido) < 0) return false;
+  var sel = f.gus.filter(function (g) { return GU_SIDO[g] === x.sido; });  // 그 시·도에서 고른 구·시가 있으면 그것만
+  if (sel.length && sel.indexOf(x.sigungu) < 0) return false;
+  if (f.pmin && x.min_bid < f.pmin * 1e8) return false;
+  if (f.pmax && x.min_bid > f.pmax * 1e8) return false;
+  if (x.area != null) {
+    var py = x.area / PYEONG;
+    if (f.plo && py < f.plo - 0.5) return false;   // 평은 반올림해 보이므로 0.5평 여유
+    if (f.phi && py > f.phi + 0.5) return false;
+  }
+  if (f.lowMax && x.floor != null && x.floor <= f.lowMax) return false;
+  if (f.hhldMin && x.hhld != null && x.hhld < f.hhldMin) return false;
+  if (f.fail && x.fail > f.fail) return false;
+  return true;
+}
+function filterSummary(f) {
+  if (!f.on) return "필터 꺼짐";
+  var p = [];
+  if (f.pmin || f.pmax) p.push((f.pmin || 0) + "~" + (f.pmax || "") + "억");
+  if (f.plo || f.phi) p.push((f.plo || 0) + "~" + (f.phi || "") + "평");
+  var n = f.gus.length;
+  if (n) p.push(n === 1 ? short(f.gus[0]) : short(f.gus[0]) + " 외 " + (n - 1));
+  else if (f.sidos.length === 1) p.push(f.sidos[0] === "서울특별시" ? "서울" : "경기");
+  if (f.lowMax) p.push((f.lowMax + 1) + "층↑");
+  if (f.fail) p.push("유찰" + f.fail + "↓");
+  return "필터 · " + (p.join(" · ") || "전체");
+}
+function short(g) { var t = (g || "").split(" "); return t[t.length - 1]; }
 
 // --- 로딩 화면 ---------------------------------------------------------
 var splashAt = Date.now();
-function setSplashPhoto(p) {
-  var s = document.getElementById("splash");
-  document.getElementById("splashBg").style.backgroundImage = p ? "url(" + p + ")" : "";
+function setSplashPhoto(p, ar) {
+  var s = document.getElementById("splash"), ph = document.getElementById("splashPh");
+  ph.querySelectorAll("i").forEach(function (i) { i.style.backgroundImage = p ? "url(" + p + ")" : ""; });
+  if (ar) ph.style.setProperty("--ar", ar);
   s.classList.toggle("photo", !!p);
 }
-setSplashPhoto(lsGet(K.photo));
+setSplashPhoto(lsGet(K.photo), lsGet(K.photoAr));
 function splashMsg(t) { document.getElementById("splashMsg").textContent = t || ""; }
 function hideSplash() {
   var min = lsGet(K.photo) ? SPLASH_PHOTO : SPLASH_MIN;
   var wait = Math.max(0, min - (Date.now() - splashAt));
   setTimeout(function () { document.getElementById("splash").classList.add("hide"); }, wait);
 }
-function replaySplash() {   // 설정의 '미리 보기': 효과를 처음부터 다시
-  var s = document.getElementById("splash"), bg = document.getElementById("splashBg");
+function replaySplash() {   // 설정의 '로딩 화면 다시 보기'
+  var s = document.getElementById("splash");
   splashMsg(""); s.classList.remove("hide");
-  bg.style.animation = "none"; void bg.offsetWidth; bg.style.animation = "";
+  s.querySelectorAll(".on").forEach(function (i) { i.style.animation = "none"; void i.offsetWidth; i.style.animation = ""; });
   splashAt = Date.now(); hideSplash();
 }
 
 // --- 데이터 받기 -------------------------------------------------------
-function fetchList(pw) {
-  return fetch(API + "?action=list&pw=" + encodeURIComponent(pw), { cache: "no-store" })
-    .then(function (r) { return r.json(); });
+function getJSON(q) {
+  return fetch(API + "?" + q, { cache: "no-store" }).then(function (r) { return r.json(); });
 }
 function useData(d) {
-  DATA = d; D = d.defaults || {}; BY_ID = {}; st.favs = {};
-  DATA.items.forEach(function (x) { BY_ID[x.id] = x; if (x.fav) st.favs[x.id] = true; });
+  DATA = d; D = d.defaults || {}; BY_ID = {}; GU_SIDO = {}; st.favs = {};
+  DATA.items.forEach(function (x) {
+    BY_ID[x.id] = x; if (x.sigungu) GU_SIDO[x.sigungu] = x.sido;
+    if (x.fav) st.favs[x.id] = true;
+  });
   Object.keys(localFavs).forEach(function (id) { if (localFavs[id]) st.favs[id] = true; else delete st.favs[id]; });
   var u = (DATA.updated || "").replace("T", " ").slice(5, 16).replace("-", "/");
   document.getElementById("updated").textContent = u ? u + " 기준" : "";
@@ -278,12 +341,29 @@ function errText(e) {
 }
 function refresh(pw, quiet) {
   if (!quiet) splashMsg("불러오는 중…");
-  return fetchList(pw).then(function (d) {
+  return getJSON("action=list&pw=" + encodeURIComponent(pw)).then(function (d) {
     if (!d.ok) throw { code: d.error };
     lsSet(K.data, JSON.stringify(d));
     loadedAt = Date.now(); TODAY = kstToday();
-    useData(d); notice(""); render(); return true;
+    useData(d); notice(""); render();
+    syncPhoto(pw, d.photo_ver || "");
+    return true;
   });
+}
+// 로딩 사진이 바뀌었으면 받아 둔다. 다음에 열 때부터 보인다
+function syncPhoto(pw, ver) {
+  if (ver === (lsGet(K.photoVer) || "")) return;
+  if (!ver) { lsSet(K.photo, null); lsSet(K.photoVer, null); setSplashPhoto(null); return; }
+  getJSON("action=photo&pw=" + encodeURIComponent(pw)).then(function (r) {
+    if (!r.ok || !r.data) return;
+    var img = new Image();
+    img.onload = function () {
+      var ar = img.naturalWidth + " / " + img.naturalHeight;
+      if (lsSet(K.photo, r.data)) { lsSet(K.photoVer, r.ver); lsSet(K.photoAr, ar); }
+      setSplashPhoto(r.data, ar);
+    };
+    img.src = r.data;
+  }).catch(function () {});
 }
 function showLogin(msg) {
   document.getElementById("app").style.display = "none";
@@ -300,7 +380,7 @@ function start() {
   var pw = lsGet(K.pw);
   if (!pw) return showLogin("");
   var cached = lsJSON(K.data, null);
-  if (cached && cached.items) {                 // 저장해 둔 목록을 바로 보여 주고 뒤에서 새로 받는다
+  if (cached && cached.items) {                 // 저장해 둔 목록을 바로 그려 두고 뒤에서 새로 받는다
     useData(cached); showApp(); hideSplash();
     refresh(pw, true).catch(onRefreshError);
   } else {
@@ -348,60 +428,56 @@ function aptName(addr) {
 }
 function dongOf(addr) { var m = /\(([^,)]*)/.exec(addr || ""); return m ? m[1] : ""; }
 var WD = "일월화수목금토";
+function dateText(s) { var d = new Date(s + "T00:00:00"); return (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + WD[d.getDay()] + ")"; }
+function md(s) { return s ? +s.slice(5, 7) + "/" + +s.slice(8, 10) : ""; }
 function dayLabel(s) {
   if (!s) return { text: "기일 미정", dd: "" };
-  var d = new Date(s + "T00:00:00"), t = new Date(TODAY + "T00:00:00");
-  var diff = Math.round((d - t) / 864e5);
-  return { text: (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + WD[d.getDay()] + ")",
-           dd: diff === 0 ? "오늘" : diff > 0 ? "D-" + diff : "지남" };
+  var diff = Math.round((new Date(s + "T00:00:00") - new Date(TODAY + "T00:00:00")) / 864e5);
+  return { text: dateText(s), dd: diff === 0 ? "오늘" : diff > 0 ? "D-" + diff : "지남" };
 }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
   return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
-function mineOk(x) {
-  var pmin = (D.pmin || 0) * 1e8, pmax = (D.pmax || 99) * 1e8;
-  if (x.min_bid < pmin || x.min_bid > pmax) return false;
-  if (x.floor != null && x.floor <= (D.low_max || 0)) return false;
-  if (x.area != null && (x.area < (D.area_lo || 0) || x.area > (D.area_hi || 999))) return false;
-  if (x.hhld != null && x.hhld < (D.hhld_min || 0)) return false;
-  if ((D.ex || []).indexOf(x.sigungu) >= 0) return false;
-  return true;
-}
+function isSin(x) { return !x.fail; }   // 신건: 유찰 없이 처음 나온 물건
+// 신건 탭을 기일순으로 볼 땐 최근 올라온 순으로 묶는다(언제 올라왔는지가 중요)
+function byPosted() { return st.tab === "sin" && st.sort === "date"; }
 function visible() {
-  var words = st.q.trim().split(/\s+/).filter(Boolean);
+  var f = getF(), words = st.q.trim().split(/\s+/).filter(Boolean);
   var out = DATA.items.filter(function (x) {
     if (st.tab === "fav" && !st.favs[x.id]) return false;
-    if (st.tab === "new" && x.first_seen !== TODAY) return false;
-    if (st.mine && st.tab !== "fav" && !mineOk(x)) return false;
-    if (st.region && x.sido !== st.region) return false;
-    if (st.fail && x.fail > st.fail) return false;
+    if (st.tab === "sin" && !isSin(x)) return false;
+    if (f.on && st.tab !== "fav" && !filterOk(x, f)) return false;
     var hay = (x.address + " " + x.case_no + " " + x.court + " " + (x.memo || "")).toLowerCase();
     for (var i = 0; i < words.length; i++) if (hay.indexOf(words[i].toLowerCase()) < 0) return false;
     return true;
   });
-  var r = function (x) { return x.trades.length ? x.min_bid / x.trades[0].amt : 9; };
-  var key = { date: function (x) { return x.sale_date || "9"; },
-              price: function (x) { return x.min_bid; },
-              ratio: r }[st.sort];
-  out.sort(function (a, b) { var A = key(a), B = key(b);
-    return A < B ? -1 : A > B ? 1 : (a.sale_date || "").localeCompare(b.sale_date || ""); });
+  var key, desc = false;
+  if (byPosted()) { key = function (x) { return x.first_seen || ""; }; desc = true; }
+  else key = { date: function (x) { return x.sale_date || "9"; },
+               price_asc: function (x) { return x.min_bid; },
+               price_desc: function (x) { return x.min_bid; },
+               ratio: function (x) { return x.trades.length ? x.min_bid / x.trades[0].amt : 9; } }[st.sort];
+  if (st.sort === "price_desc") desc = true;
+  out.sort(function (a, b) { var A = key(a), B = key(b), c = A < B ? -1 : A > B ? 1 : 0;
+    return (desc ? -c : c) || (a.sale_date || "").localeCompare(b.sale_date || ""); });
   return out;
 }
 function ratioOf(x) { var l = x.trades[0]; return l ? Math.round(x.min_bid * 100 / l.amt) : null; }
 function rcls(r) { return r == null ? "" : r < 85 ? "low" : r > 100 ? "high" : ""; }
-function gu(x) { var p = (x.sigungu || "").split(" "); return p[p.length - 1]; }
+function gu(x) { return short(x.sigungu); }
 function dongOfAny(addr) {
   var d = dongOf(addr); if (d) return d;
   var m = /\s(\S+[동리가])\s(산)?\d/.exec(addr || ""); return m ? m[1] : "";
 }
 function badgesOf(x, withDay) {
   var b = "";
-  if (withDay && st.sort !== "date") { var dl = dayLabel(x.sale_date); b += '<span class="b dd">' + dl.dd + '</span>'; }
-  if (x.first_seen === TODAY) b += '<span class="b new">NEW</span>';
-  if (x.fail > 0) b += '<span class="b fail">유찰' + x.fail + '</span>';
+  if (withDay && (st.sort !== "date" || byPosted())) { var dl = dayLabel(x.sale_date); b += '<span class="b dd">' + dl.dd + '</span>'; }
+  if (isSin(x)) b += '<span class="b new">신건' + (x.first_seen ? " " + md(x.first_seen) : "") + '</span>';
+  else b += '<span class="b fail">유찰' + x.fail + '</span>';
   if (x.r_level) b += '<span class="b r-' + esc(x.r_level) + '">' + esc(x.r_level) + '</span>';
   return b;
 }
+function pyeong(a) { return Math.round(a / PYEONG) + "평"; }
 function card(x) {
   var last = x.trades[0], ratio = ratioOf(x), id = esc(x.id);
   var star = '<button class="star' + (st.favs[x.id] ? " on" : "") + '" data-star="' + id + '" aria-label="찜">★</button>';
@@ -412,7 +488,7 @@ function card(x) {
   var cols = '<div class="cols">' +
     '<span class="ell">' + esc((gu(x).length > 2 ? gu(x).replace(/[시구군]$/, "") : gu(x)) + " " + dongOfAny(x.address)) + '</span>' +
     '<span class="ell">' + esc((x.unit || "").replace(/\s.*$/, "")) + '</span>' +
-    '<span class="ell">' + (x.area ? Math.round(x.area) + "㎡" : '<i class="dim">-</i>') + '</span>' +
+    '<span class="ell">' + (x.area ? pyeong(x.area) : '<i class="dim">-</i>') + '</span>' +
     '<span class="ell">' + (x.hhld ? x.hhld.toLocaleString() + "세대" : '<i class="dim">-</i>') + '</span></div>';
   return '<div class="card cA" data-id="' + id + '">' +
     '<div class="l"><div class="t">' + name + mini + star + '</div>' + cols + '</div>' +
@@ -426,13 +502,14 @@ function detail(x) {
   }).join("");
   var s = document.getElementById("sheet");
   s.innerHTML = '<div class="detail"><h2>' + esc(aptName(x.address)) + '</h2>' +
-    '<div class="addr">' + esc(x.address) + '<br>' + esc(x.court) + " " + esc(x.case_no) + " · 매각기일 " + dl.text + " " + dl.dd + '</div>' +
+    '<div class="addr">' + esc(x.address) + '<br>' + esc(x.court) + " " + esc(x.case_no) + " · 매각기일 " + dl.text + " " + dl.dd +
+      (isSin(x) && x.first_seen ? "<br>신건 · " + dateText(x.first_seen) + " 등록" : "") + '</div>' +
     '<div class="money">' +
       '<div class="m"><div class="k">최저가 · 감정 ' + eok(x.appraisal) + '</div><div class="v">' + eok(x.min_bid) + '</div></div>' +
       '<div class="m"><div class="k">최근 실거래' + (x.trade_n ? " · " + x.trade_n + "건" : "") + '</div><div class="v">' +
         (last ? eok(last.amt) + '<small class="ratio ' + rcls(ratio) + '">' + ratio + '%</small>' : "-") + '</div></div></div>' +
     '<div class="badges" style="margin:0 0 12px">' + badgesOf(x, false) +
-      '<span class="b">' + esc(x.unit) + '</span>' + (x.area ? '<span class="b">' + x.area + '㎡</span>' : "") +
+      '<span class="b">' + esc(x.unit) + '</span>' + (x.area ? '<span class="b">' + x.area + '㎡ · ' + pyeong(x.area) + '</span>' : "") +
       (x.hhld ? '<span class="b">' + x.hhld.toLocaleString() + '세대</span>' : "") + '</div>' +
     (x.memo ? '<div class="memo">' + esc(x.memo) + '</div>' : "") +
     (x.r_summary ? '<div class="rs">권리분석: ' + esc(x.r_summary) + '</div>' : "") +
@@ -444,98 +521,130 @@ function detail(x) {
 }
 
 function render() {
-  var rows = visible();
-  var counts = { all: 0, new: 0, fav: 0 };
+  var rows = visible(), f = getF();
+  var counts = { all: 0, sin: 0, fav: 0 };
   DATA.items.forEach(function (x) {
-    var base = (!st.mine || mineOk(x)) && (!st.region || x.sido === st.region);
+    var base = !f.on || filterOk(x, f);
     if (base) counts.all++;
-    if (base && x.first_seen === TODAY) counts.new++;
+    if (base && isSin(x)) counts.sin++;
     if (st.favs[x.id]) counts.fav++;
   });
   document.querySelectorAll("#tabs button").forEach(function (b) {
     b.classList.toggle("on", b.dataset.tab === st.tab);
     b.querySelector(".n").textContent = " " + counts[b.dataset.tab];
   });
-  document.getElementById("count").textContent = rows.length + "건" + (st.mine && st.tab !== "fav" ? " · 내 조건 적용" : "");
+  document.getElementById("count").textContent = rows.length + "건" + (f.on && st.tab !== "fav" ? " · 필터 적용" : "");
   var html = "", prev = null;
   rows.forEach(function (x) {
-    if (st.sort === "date" && x.sale_date !== prev) {
+    if (byPosted()) {
+      if (x.first_seen !== prev) {
+        html += '<div class="day"><span>' + (x.first_seen ? dateText(x.first_seen) + " 등록" : "등록일 모름") + '</span></div>';
+        prev = x.first_seen;
+      }
+    } else if (st.sort === "date" && x.sale_date !== prev) {
       var dl = dayLabel(x.sale_date);
       html += '<div class="day"><span>' + dl.text + '</span><span class="dd">' + dl.dd + '</span></div>';
       prev = x.sale_date;
     }
     html += card(x);
   });
-  if (!rows.length) html = '<div class="empty">' + (st.tab === "new" ? "오늘 새로 올라온 물건이 없습니다." :
+  if (!rows.length) html = '<div class="empty">' + (st.tab === "sin" ? "조건에 맞는 신건이 없습니다." :
     st.tab === "fav" ? "찜한 물건이 없습니다." : "조건에 맞는 물건이 없습니다.") + '</div>';
   document.getElementById("list").innerHTML = html;
   var chips = document.querySelectorAll("#chips .chip");
-  chips[0].classList.toggle("on", st.mine);
-  chips[1].textContent = st.region === "서울특별시" ? "서울" : st.region === "경기도" ? "경기" : "서울·경기";
-  chips[1].classList.toggle("on", !!st.region);
-  chips[2].textContent = { date: "기일순", price: "최저가순", ratio: "실거래 대비 싼 순" }[st.sort];
-  chips[2].classList.toggle("on", st.sort !== "date");
-  chips[3].textContent = st.fail ? "유찰 " + st.fail + "회 이하" : "유찰 전체";
-  chips[3].classList.toggle("on", !!st.fail);
+  chips[0].textContent = filterSummary(f);
+  chips[0].classList.toggle("on", f.on);
+  chips[1].textContent = SORTS[st.sort];
+  chips[1].classList.toggle("on", st.sort !== "date");
   document.getElementById("app").style.setProperty("--hdr", document.getElementById("hdr").offsetHeight + "px");
 }
 
 // --- 아래에서 올라오는 창 ------------------------------------------------
 function openSheet() { document.getElementById("sheet").classList.add("on"); document.getElementById("sheetBg").style.display = "block"; }
 function closeSheet() { document.getElementById("sheet").classList.remove("on"); document.getElementById("sheetBg").style.display = "none"; }
-function sheet(title, opts, cur, pick, desc) {
+function sheet(title, opts, cur, pick) {
   var s = document.getElementById("sheet");
-  s.innerHTML = "<h3>" + title + "</h3>" + (desc ? '<p class="desc">' + desc + "</p>" : "") +
+  s.innerHTML = "<h3>" + title + "</h3>" +
     opts.map(function (o) { return '<button class="opt' + (o[0] === cur ? " on" : "") + '" data-v="' + o[0] + '">' + o[1] + "</button>"; }).join("");
   openSheet();
   s.onclick = function (e) { var b = e.target.closest(".opt"); if (!b) return;
-    pick(b.dataset.v); closeSheet(); saveView(); render(); };
+    pick(b.dataset.v); closeSheet(); saveView(); render(); window.scrollTo(0, 0); };
 }
 document.getElementById("sheetBg").onclick = closeSheet;
 
-// --- 설정: 새로 고침 · 로딩 사진 · 로그아웃 ------------------------------
+// --- 필터 창: 지역·가격·평·층·세대·유찰 ----------------------------------
+function filterSheet() {
+  var w = JSON.parse(JSON.stringify(getF()));   // 고치는 중인 사본. [적용] 을 눌러야 저장
+  var s = document.getElementById("sheet");
+  function guList(sido) {
+    var n = {};
+    DATA.items.forEach(function (x) { if (x.sido === sido && x.sigungu) n[x.sigungu] = (n[x.sigungu] || 0) + 1; });
+    return Object.keys(n).sort().map(function (g) {
+      return '<button data-gu="' + esc(g) + '" class="' + (w.gus.indexOf(g) >= 0 ? "on" : "") + '">' + esc(g) + "<small>" + n[g] + "</small></button>";
+    }).join("");
+  }
+  function num(k, v, step) { return '<input class="n" type="number" inputmode="numeric" min="0" step="' + (step || 1) + '" data-k="' + k + '" value="' + (v || "") + '">'; }
+  function draw() {
+    var sidos = [["서울특별시", "서울"], ["경기도", "경기"]];
+    var shown = w.sidos.length ? w.sidos : [];
+    s.innerHTML = '<div class="scroll"><h3>필터</h3>' +
+      '<div class="fsec"><div class="lab">지역</div><div class="tg">' +
+        sidos.map(function (o) { return '<button data-sido="' + o[0] + '" class="' + (w.sidos.indexOf(o[0]) >= 0 ? "on" : "") + '">' + o[1] + "</button>"; }).join("") +
+        '</div>' + shown.map(function (sd) { return '<div class="tg">' + guList(sd) + "</div>"; }).join("") +
+        '<div class="hint">' + (w.sidos.length ? "구·시를 안 고르면 그 지역 전체" : "아무것도 안 고르면 서울·경기 전체. 서울·경기를 누르면 구·시를 고를 수 있습니다") + '</div></div>' +
+      '<div class="fsec"><div class="lab">최저가</div><div class="row2">' + num("pmin", w.pmin) + "억 ~ " + num("pmax", w.pmax) + '억</div></div>' +
+      '<div class="fsec"><div class="lab">평수 (전용)</div><div class="row2">' + num("plo", w.plo) + "평 ~ " + num("phi", w.phi) + '평</div>' +
+        '<div class="hint">25평 ≈ 84㎡ · 18평 ≈ 59㎡. 비우면 제한 없음</div></div>' +
+      '<div class="fsec"><div class="lab">층</div><div class="row2">' + num("lowMax", w.lowMax) + '층 이하는 빼기</div><div class="hint">0 이나 빈칸이면 모든 층</div></div>' +
+      '<div class="fsec"><div class="lab">세대수</div><div class="row2">' + num("hhldMin", w.hhldMin, 50) + '세대 이상</div></div>' +
+      '<div class="fsec"><div class="lab">유찰</div><div class="tg">' +
+        [[0, "전체"], [1, "1회 이하"], [2, "2회 이하"], [3, "3회 이하"]].map(function (o) {
+          return '<button data-fail="' + o[0] + '" class="' + (w.fail === o[0] ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + '</div></div>' +
+      '<div class="fbtns"><button data-a="pc">PC 기본값</button><button data-a="off">' + (w.on ? "필터 끄기" : "필터 켜기") + '</button>' +
+        '<button class="pri" data-a="apply">적용</button></div></div>';
+  }
+  function readNums() {
+    s.querySelectorAll("input[data-k]").forEach(function (i) { w[i.dataset.k] = Math.max(0, +i.value || 0); });
+  }
+  function save() { lsSet(K.filter, JSON.stringify(w)); closeSheet(); render(); window.scrollTo(0, 0); }
+  draw(); openSheet();
+  s.onclick = function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    readNums();
+    if (b.dataset.sido) {
+      var sd = b.dataset.sido, i = w.sidos.indexOf(sd);
+      if (i >= 0) { w.sidos.splice(i, 1); w.gus = w.gus.filter(function (g) { return GU_SIDO[g] !== sd; }); }
+      else w.sidos.push(sd);
+      draw();
+    } else if (b.dataset.gu) {
+      var g = b.dataset.gu, j = w.gus.indexOf(g);
+      if (j >= 0) w.gus.splice(j, 1); else w.gus.push(g);
+      draw();
+    } else if (b.dataset.fail != null) { w.fail = +b.dataset.fail; draw(); }
+    else if (b.dataset.a === "pc") { w = pcFilter(); draw(); }
+    else if (b.dataset.a === "off") { w.on = !w.on; save(); }
+    else if (b.dataset.a === "apply") { w.on = true; save(); }
+  };
+}
+
+// --- 설정: 새로 고침 · 로딩 화면 다시 보기 · 로그아웃 ----------------------
 function settings() {
-  var s = document.getElementById("sheet"), p = lsGet(K.photo);
+  var s = document.getElementById("sheet");
   var when = loadedAt ? new Date(loadedAt).toTimeString().slice(0, 5) + "에 받음" : "저장해 둔 목록";
   s.innerHTML = "<h3>설정</h3>" +
     '<button class="opt" data-a="refresh">지금 새로 받기 <small style="color:var(--sub)">(' + when + ')</small></button>' +
-    '<div class="row"><div class="photo-prev" style="' + (p ? "background-image:url(" + p + ")" : "") + '"></div><div>' +
-      '<button class="opt" data-a="photo">' + (p ? "로딩 사진 바꾸기" : "로딩 사진 고르기") + '</button>' +
-      (p ? '<button class="opt" data-a="preview">미리 보기</button><button class="opt" data-a="nophoto">로딩 사진 지우기</button>' : "") +
-      '<div class="desc" style="margin:2px 0 0">사진은 이 핸드폰에만 저장됩니다.</div></div></div>' +
+    (lsGet(K.photo) ? '<button class="opt" data-a="preview">로딩 화면 다시 보기</button>' : "") +
     '<button class="opt" data-a="logout">로그아웃</button>';
   openSheet();
   s.onclick = function (e) {
     var b = e.target.closest("[data-a]"); if (!b) return;
     var a = b.dataset.a;
     if (a === "refresh") { b.textContent = "받는 중…"; refresh(lsGet(K.pw), true).then(closeSheet).catch(function (er) { closeSheet(); onRefreshError(er); }); }
-    if (a === "photo") document.getElementById("photoFile").click();
-    if (a === "nophoto") { lsSet(K.photo, null); setSplashPhoto(null); settings(); }
     if (a === "preview") { closeSheet(); replaySplash(); }
     if (a === "logout") { lsSet(K.pw, null); lsSet(K.data, null); closeSheet(); showLogin(""); }
   };
 }
 document.getElementById("gear").onclick = settings;
-
-// 사진은 화면 크기로 줄여 JPEG 로 저장한다(원본은 수 MB 라 저장 공간을 넘는다)
-document.getElementById("photoFile").onchange = function () {
-  var f = this.files && this.files[0]; this.value = ""; if (!f) return;
-  var url = URL.createObjectURL(f), img = new Image();
-  img.onload = function () {
-    var max = 1400, sc = Math.min(1, max / Math.max(img.width, img.height));
-    var c = document.createElement("canvas");
-    c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(url);
-    var q = 0.85, data = c.toDataURL("image/jpeg", q);
-    while (data.length > 1.5e6 && q > 0.4) { q -= 0.15; data = c.toDataURL("image/jpeg", q); }
-    if (!lsSet(K.photo, data)) { alert("사진을 저장하지 못했습니다. 더 작은 사진을 골라 주세요."); return; }
-    setSplashPhoto(data);
-    settings();
-  };
-  img.onerror = function () { URL.revokeObjectURL(url); alert("이 사진은 열 수 없습니다."); };
-  img.src = url;
-};
 
 // --- 누르기 ------------------------------------------------------------
 document.getElementById("tabs").onclick = function (e) {
@@ -543,14 +652,9 @@ document.getElementById("tabs").onclick = function (e) {
 };
 document.getElementById("chips").onclick = function (e) {
   var b = e.target.closest(".chip"); if (!b) return;
-  var k = b.dataset.k;
-  if (k === "mine") sheet("내 조건", [["on", "켜기"], ["off", "끄기 (전체 보기)"]], st.mine ? "on" : "off",
-    function (v) { st.mine = v === "on"; },
-    "PC 대시보드의 [이 값을 기본으로] 값을 그대로 씁니다.<br>최저가 " + D.pmin + "~" + D.pmax + "억 · " + D.area_lo + "~" + D.area_hi +
-    "㎡ · " + D.hhld_min + "세대 이상 · " + D.low_max + "층 이하 제외 · 제외 지역 " + (D.ex || []).length + "곳");
-  if (k === "region") sheet("지역", [["", "서울·경기"], ["서울특별시", "서울"], ["경기도", "경기"]], st.region, function (v) { st.region = v; });
-  if (k === "sort") sheet("정렬", [["date", "기일순"], ["price", "최저가 낮은 순"], ["ratio", "실거래 대비 싼 순"]], st.sort, function (v) { st.sort = v; });
-  if (k === "fail") sheet("유찰", [["0", "전체"], ["1", "1회 이하"], ["2", "2회 이하"]], String(st.fail), function (v) { st.fail = +v; });
+  if (b.dataset.k === "filter") filterSheet();
+  if (b.dataset.k === "sort") sheet("정렬", Object.keys(SORTS).map(function (k) { return [k, SORTS[k]]; }), st.sort,
+    function (v) { st.sort = v; });
 };
 document.getElementById("q").oninput = function (e) { st.q = e.target.value; render(); };
 document.getElementById("list").onclick = function (e) {
