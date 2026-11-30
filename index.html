@@ -154,6 +154,7 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
 #splash.photo::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(transparent 55%, rgba(0,0,0,.55)); }
 #splash .logo { position: relative; z-index: 1; color: #fff; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+#splash.photo .logo { display: none; }   /* 사진이 있으면 글자 없이 사진만 */
 #splash .msg { position: relative; z-index: 1; color: rgba(255,255,255,.8); font-size: 13px; margin-top: 6px; min-height: 18px; }
 #splash.hide { opacity: 0; pointer-events: none; }
 #login { display: none; padding: calc(env(safe-area-inset-top) + 80px) 24px 24px; max-width: 420px; margin: 0 auto; }
@@ -565,6 +566,8 @@ document.getElementById("list").onclick = function (e) {
 };
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+// 저장 공간이 부족해도 브라우저가 비밀번호·사진을 지우지 않게 부탁한다(안드로이드 크롬)
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
 start();
 </script>
 </body>

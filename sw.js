@@ -1,6 +1,6 @@
 // 홈 화면 앱이 인터넷이 약할 때도 뜨도록 화면 파일만 저장해 둔다.
 // 목록 데이터(구글)는 여기서 다루지 않는다 — 페이지가 localStorage 에 따로 둔다.
-var CACHE = "gm-v2";
+var CACHE = "gm-v3";
 var SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
