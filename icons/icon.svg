@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3f78"/><stop offset="1" stop-color="#16224a"/></linearGradient></defs>
+  <rect width="1024" height="1024" fill="url(#ga)"/>
+  <!-- 아파트 -->
+  <rect x="250" y="380" width="250" height="400" rx="16" fill="#e9eef9"/>
+  <rect x="470" y="300" width="200" height="480" rx="16" fill="#c9d4ee"/>
+  <g fill="#2b3f78">
+    <rect x="285" y="430" width="50" height="50" rx="6"/><rect x="365" y="430" width="50" height="50" rx="6"/>
+    <rect x="285" y="520" width="50" height="50" rx="6"/><rect x="365" y="520" width="50" height="50" rx="6"/>
+    <rect x="285" y="610" width="50" height="50" rx="6"/><rect x="365" y="610" width="50" height="50" rx="6"/>
+    <rect x="510" y="350" width="45" height="45" rx="6"/><rect x="585" y="350" width="45" height="45" rx="6"/>
+    <rect x="510" y="435" width="45" height="45" rx="6"/><rect x="585" y="435" width="45" height="45" rx="6"/>
+    <rect x="510" y="520" width="45" height="45" rx="6"/><rect x="585" y="520" width="45" height="45" rx="6"/>
+  </g>
+  <rect x="220" y="770" width="480" height="30" rx="10" fill="#e9eef9"/>
+  <!-- 법봉 -->
+  <g transform="translate(-30 -20) rotate(-40 690 470) translate(690 470) scale(0.9) translate(-690 -470)">
+    <rect x="600" y="400" width="190" height="110" rx="22" fill="#f2b84b"/>
+    <rect x="585" y="390" width="30" height="130" rx="10" fill="#d9952a"/>
+    <rect x="775" y="390" width="30" height="130" rx="10" fill="#d9952a"/>
+    <rect x="675" y="505" width="40" height="300" rx="16" fill="#f2b84b"/>
+  </g>
+  
+</svg>
