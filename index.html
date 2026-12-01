@@ -106,6 +106,10 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
 .b.r-안전 { background: var(--good-soft); color: var(--good); }
 .b.r-주의 { background: var(--warn-soft); color: var(--warn); }
 .b.r-위험 { background: var(--bad-soft); color: var(--bad); }
+.b.won { background: var(--good); color: #fff; }
+.b.out { background: var(--chip); color: var(--sub); }
+.card.past .nm { color: var(--sub); }
+.detail .res { background: var(--good-soft); color: var(--ink); padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; }
 .facts { font-size: 13px; color: var(--sub); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .facts b { color: var(--ink); font-weight: 600; }
 .money { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; margin-top: 10px; }
@@ -473,12 +477,30 @@ function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function 
   return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
 function isSin(x) { return !x.fail; }   // 신건: 유찰 없이 처음 나온 물건
+function isPast(x) { return !!x.sale_date && x.sale_date < TODAY; }   // 기일이 지난 물건(찜만 PC 가 보내 준다)
+// 지난 물건의 결과: 카드 배지·오른쪽 두 줄. PC 가 목록에서 내려간 물건을 하루 한 번 확인해 붙인다
+function resultOf(x) {
+  var nx = x.o_next_date ? (x.o_next_kind || "기일") + " " + md(x.o_next_date) : "";
+  switch (x.o_status) {
+    case "낙찰": return x.o_won
+      ? { b: "낙찰", cls: "won", p: x.o_won, s: "최저가의 " + Math.round(x.o_won * 100 / x.min_bid) + "%",
+          full: "낙찰 " + eok(x.o_won) + (nx ? " · " + nx : "") }
+      : { b: "낙찰", cls: "won", p: x.min_bid, s: "낙찰가 확인 중", full: "낙찰" + (nx ? " · " + nx : "") };
+    case "유찰": return { b: "유찰", cls: "out", p: x.min_bid, s: x.o_next_date ? "다음 " + md(x.o_next_date) : "새 기일 미정",
+                          full: "유찰" + (nx ? " · " + nx : " · 새 기일 미정") };
+    case "변경": return { b: "기일 변경", cls: "out", p: x.min_bid, s: x.o_next_date ? "다음 " + md(x.o_next_date) : "새 기일 미정",
+                          full: "기일 변경" + (nx ? " · " + nx : " · 새 기일 미정") };
+    case "종국": return { b: "종결", cls: "out", p: x.min_bid, s: "취하 등", full: "사건 종결(취하 등)" };
+  }
+  return isPast(x) ? { b: "결과 대기", cls: "out", p: x.min_bid, s: "다음 수집 때 확인", full: "결과 확인 전(기일 다음 날 아침 수집 때 확인)" } : null;
+}
 // 신건 탭을 기일순으로 볼 땐 최근 올라온 순으로 묶는다(언제 올라왔는지가 중요)
 function byPosted() { return st.tab === "sin" && st.sort === "date"; }
-function visible() {
+function visible(past) {
   var f = getF(), words = st.q.trim().split(/\s+/).filter(Boolean);
   var out = DATA.items.filter(function (x) {
     if (st.tab === "fav" && !st.favs[x.id]) return false;
+    if (isPast(x) !== !!past) return false;   // 지난 물건은 찜 탭 아래 '지난 찜' 에만
     if (st.tab === "sin" && !isSin(x)) return false;
     if (f.on && st.tab !== "fav" && !filterOk(x, f)) return false;
     var hay = (x.address + " " + x.case_no + " " + x.court + " " + (x.memo || "")).toLowerCase();
@@ -513,10 +535,10 @@ function badgesOf(x, withDay) {
 }
 function pyeong(a) { return Math.round(a / PYEONG) + "평"; }
 function card(x) {
-  var last = x.trades[0], ratio = ratioOf(x), id = esc(x.id);
+  var last = x.trades[0], ratio = ratioOf(x), id = esc(x.id), res = isPast(x) ? resultOf(x) : null;
   var star = '<button class="star' + (st.favs[x.id] ? " on" : "") + '" data-star="' + id + '" aria-label="찜">★</button>';
   var name = '<span class="nm ell">' + esc(aptName(x.address)) + '</span>';
-  var mini = '<span class="mini">' + badgesOf(x, true) + '</span>';
+  var mini = '<span class="mini">' + (res ? '<span class="b ' + res.cls + '">' + res.b + '</span>' : badgesOf(x, true)) + '</span>';
   var tr = last ? eok(last.amt) : "-";
   var rt = ratio == null ? "-" : ratio + "%";
   var cols = '<div class="cols">' +
@@ -524,13 +546,14 @@ function card(x) {
     '<span class="ell">' + esc((x.unit || "").replace(/\s.*$/, "")) + '</span>' +
     '<span class="ell">' + (x.area ? pyeong(x.area) : '<i class="dim">-</i>') + '</span>' +
     '<span class="ell">' + (x.hhld ? x.hhld.toLocaleString() + "세대" : '<i class="dim">-</i>') + '</span></div>';
-  return '<div class="card cA" data-id="' + id + '">' +
-    '<div class="l"><div class="t">' + name + mini + star + '</div>' + cols + '</div>' +
-    '<div class="r"><div class="p num">' + eok(x.min_bid) + '</div>' +
-      '<div class="s num">' + (last ? tr + ' · <span class="ratio ' + rcls(ratio) + '" style="font-weight:700">' + rt + '</span>' : "실거래 없음") + '</div></div></div>';
+  var right = res ? '<div class="r"><div class="p num">' + eok(res.p) + '</div><div class="s num ell">' + esc(res.s) + '</div></div>'
+    : '<div class="r"><div class="p num">' + eok(x.min_bid) + '</div>' +
+      '<div class="s num">' + (last ? tr + ' · <span class="ratio ' + rcls(ratio) + '" style="font-weight:700">' + rt + '</span>' : "실거래 없음") + '</div></div>';
+  return '<div class="card cA' + (res ? " past" : "") + '" data-id="' + id + '">' +
+    '<div class="l"><div class="t">' + name + mini + star + '</div>' + cols + '</div>' + right + '</div>';
 }
 function detail(x) {
-  var last = x.trades[0], ratio = ratioOf(x), dl = dayLabel(x.sale_date);
+  var last = x.trades[0], ratio = ratioOf(x), dl = dayLabel(x.sale_date), res = isPast(x) ? resultOf(x) : null;
   var trades = x.trades.map(function (t) {
     return "<li><span>" + esc(t.d) + " · " + (t.f == null ? "?" : t.f) + "층 · " + (+t.a).toFixed(1) + "㎡</span><b>" + eok(t.amt) + "</b></li>";
   }).join("");
@@ -545,6 +568,9 @@ function detail(x) {
     '<div class="badges" style="margin:0 0 12px">' + badgesOf(x, false) +
       '<span class="b">' + esc(x.unit) + '</span>' + (x.area ? '<span class="b">' + x.area + '㎡ · ' + pyeong(x.area) + '</span>' : "") +
       (x.hhld ? '<span class="b">' + x.hhld.toLocaleString() + '세대</span>' : "") + '</div>' +
+    (res ? '<div class="res"><b>결과</b> ' + esc(res.full) + (x.o_status === "낙찰" && x.o_won ?
+      '<br>' + (x.appraisal ? "감정가의 " + Math.round(x.o_won * 100 / x.appraisal) + "% · " : "") + "최저가의 " + Math.round(x.o_won * 100 / x.min_bid) + "%" +
+      (last ? " · 최근 실거래의 " + Math.round(x.o_won * 100 / last.amt) + "%" : "") : "") + '</div>' : "") +
     (x.memo ? '<div class="memo">' + esc(x.memo) + '</div>' : "") +
     (x.r_summary ? '<div class="rs">권리분석: ' + esc(x.r_summary) + '</div>' : "") +
     (trades ? '<div class="sec">같은 평형 최근 실거래</div><ul>' + trades + "</ul>" : '<div class="rs">같은 평형 최근 3개월 실거래 없음</div>') +
@@ -555,19 +581,19 @@ function detail(x) {
 }
 
 function render() {
-  var rows = visible(), f = getF();
+  var rows = visible(), f = getF(), past = st.tab === "fav" ? visible(true) : [];
   var counts = { all: 0, sin: 0, fav: 0 };
   DATA.items.forEach(function (x) {
     var base = !f.on || filterOk(x, f);
-    if (base) counts.all++;
-    if (base && isSin(x)) counts.sin++;
+    if (base && !isPast(x)) counts.all++;
+    if (base && !isPast(x) && isSin(x)) counts.sin++;
     if (st.favs[x.id]) counts.fav++;
   });
   document.querySelectorAll("#tabs button").forEach(function (b) {
     b.classList.toggle("on", b.dataset.tab === st.tab);
     b.querySelector(".n").textContent = " " + counts[b.dataset.tab];
   });
-  document.getElementById("count").textContent = rows.length + "건" + (f.on && st.tab !== "fav" ? " · 필터 적용" : "");
+  document.getElementById("count").textContent = rows.length + "건" + (past.length ? " · 지난 찜 " + past.length + "건" : "") + (f.on && st.tab !== "fav" ? " · 필터 적용" : "");
   var html = "", prev = null;
   rows.forEach(function (x) {
     if (byPosted()) {
@@ -582,7 +608,12 @@ function render() {
     }
     html += card(x);
   });
-  if (!rows.length) html = '<div class="empty">' + (st.tab === "sin" ? "조건에 맞는 신건이 없습니다." :
+  if (past.length) {   // 지난 찜: 최근 기일부터, 결과와 함께
+    html += '<div class="day"><span>지난 찜 · 결과</span><span class="dd">' + past.length + '건</span></div>';
+    past.slice().sort(function (a, b) { return (b.sale_date || "").localeCompare(a.sale_date || ""); })
+      .forEach(function (x) { html += card(x); });
+  }
+  if (!rows.length && !past.length) html = '<div class="empty">' + (st.tab === "sin" ? "조건에 맞는 신건이 없습니다." :
     st.tab === "fav" ? "찜한 물건이 없습니다." : "조건에 맞는 물건이 없습니다.") + '</div>';
   document.getElementById("list").innerHTML = html;
   var chips = document.querySelectorAll("#chips .chip");
@@ -612,7 +643,8 @@ function filterSheet() {
   var s = document.getElementById("sheet");
   function guList(sido) {
     var n = {};
-    DATA.items.forEach(function (x) { if (x.sido === sido && x.sigungu) n[x.sigungu] = (n[x.sigungu] || 0) + 1; });
+    DATA.items.forEach(function (x) { if (x.sido === sido && x.sigungu && !isPast(x)) n[x.sigungu] = (n[x.sigungu] || 0) + 1; });
+    w.gus.forEach(function (g) { if (GU_SIDO[g] === sido && !n[g]) n[g] = 0; });   // 고른 구는 0건이어도 남겨 해제할 수 있게
     return Object.keys(n).sort().map(function (g) {
       return '<button data-gu="' + esc(g) + '" class="' + (w.gus.indexOf(g) >= 0 ? "on" : "") + '">' + esc(g) + "<small>" + n[g] + "</small></button>";
     }).join("");
