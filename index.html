@@ -109,6 +109,10 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
 .b.won { background: var(--good); color: #fff; }
 .b.out { background: var(--chip); color: var(--sub); }
 .card.past .nm { color: var(--sub); }
+.cA .r.wide { width: auto; }                       /* 낙찰: 경매가/낙찰가 두 값 */
+.cA .p.two { font-size: 15px; }
+.cA .p .wv { color: var(--good); }
+.cA .p .sl { color: var(--sub); font-weight: 500; margin: 0 1px; }
 .detail .res { background: var(--good-soft); color: var(--ink); padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; }
 .facts { font-size: 13px; color: var(--sub); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .facts b { color: var(--ink); font-weight: 600; }
@@ -546,7 +550,9 @@ function card(x) {
     '<span class="ell">' + esc((x.unit || "").replace(/\s.*$/, "")) + '</span>' +
     '<span class="ell">' + (x.area ? pyeong(x.area) : '<i class="dim">-</i>') + '</span>' +
     '<span class="ell">' + (x.hhld ? x.hhld.toLocaleString() + "세대" : '<i class="dim">-</i>') + '</span></div>';
-  var right = res ? '<div class="r"><div class="p num">' + eok(res.p) + '</div><div class="s num ell">' + esc(res.s) + '</div></div>'
+  var won = res && x.o_status === "낙찰" && x.o_won;   // 경매가(최저가)/낙찰가, 낙찰가는 다른 색
+  var right = res ? '<div class="r' + (won ? " wide" : "") + '"><div class="p num' + (won ? " two" : "") + '">' +
+      (won ? eok(x.min_bid) + '<span class="sl">/</span><span class="wv">' + eok(x.o_won) + '</span>' : eok(res.p)) + '</div><div class="s num ell">' + esc(res.s) + '</div></div>'
     : '<div class="r"><div class="p num">' + eok(x.min_bid) + '</div>' +
       '<div class="s num">' + (last ? tr + ' · <span class="ratio ' + rcls(ratio) + '" style="font-weight:700">' + rt + '</span>' : "실거래 없음") + '</div></div>';
   return '<div class="card cA' + (res ? " past" : "") + '" data-id="' + id + '">' +
