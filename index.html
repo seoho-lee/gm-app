@@ -261,7 +261,7 @@ function kstToday() {   // 핸드폰 시간대와 상관없이 한국 날짜
 var TODAY = kstToday();
 var DATA = { items: [], defaults: {}, updated: "" }, D = {}, BY_ID = {}, GU_SIDO = {}, loadedAt = 0;
 var view = lsJSON(K.view, {});
-var SORTS = { date: "기일순", price_asc: "최저가 낮은 순", price_desc: "최저가 높은 순", ratio: "실거래 대비 싼 순" };
+var SORTS = { date: "기일순", posted: "등록순", price_asc: "최저가 낮은 순", price_desc: "최저가 높은 순", ratio: "실거래 대비 싼 순" };
 var st = { tab: { all: 1, sin: 1, fav: 1 }[view.tab] ? view.tab : "all",
            sort: SORTS[view.sort] ? view.sort : "date", q: "", favs: {} };
 // 찜: 누르면 구글 시트 favq 에 쌓고(PC 가 받아 반영), 못 보낸 것은 여기 모아 뒀다가 다시 보낸다 [{id, fav}]
@@ -498,8 +498,8 @@ function resultOf(x) {
   }
   return isPast(x) ? { b: "결과 대기", cls: "out", p: x.min_bid, s: "다음 수집 때 확인", full: "결과 확인 전(기일 다음 날 아침 수집 때 확인)" } : null;
 }
-// 신건 탭을 기일순으로 볼 땐 최근 올라온 순으로 묶는다(언제 올라왔는지가 중요)
-function byPosted() { return st.tab === "sin" && st.sort === "date"; }
+// 등록순, 또는 신건 탭을 기일순으로 볼 땐 최근 올라온 순으로 묶는다(언제 올라왔는지가 중요)
+function byPosted() { return st.sort === "posted" || (st.tab === "sin" && st.sort === "date"); }
 function visible(past) {
   var f = getF(), words = st.q.trim().split(/\s+/).filter(Boolean);
   var out = DATA.items.filter(function (x) {
