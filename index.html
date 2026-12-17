@@ -102,6 +102,7 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
 .detail .rs { color: var(--sub); margin-bottom: 10px; line-height: 1.45; }
 .detail .sec { font-size: 12px; font-weight: 700; color: var(--sub); margin: 4px 0 2px; }
 .b.new { background: var(--accent); color: #fff; }
+.b.re { background: #7c3aed; color: #fff; }
 .b.fail { background: var(--warn-soft); color: var(--warn); }
 .b.r-안전 { background: var(--good-soft); color: var(--good); }
 .b.r-주의 { background: var(--warn-soft); color: var(--warn); }
@@ -481,6 +482,9 @@ function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function 
   return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
 function isSin(x) { return !x.fail; }   // 신건: 유찰 없이 처음 나온 물건
+// 신건 탭: 신건 + 목록에서 내려간 뒤 새 매각기일이 잡힌 물건(공고 전이라 법원 목록엔 아직 없음)
+function inSin(x) { return isSin(x) || !!x.resched; }
+function postedOf(x) { return (x.resched && x.resched_on) || x.first_seen || ""; }   // 올라온 날(새 기일은 알게 된 날)
 function isPast(x) { return !!x.sale_date && x.sale_date < TODAY; }   // 기일이 지난 물건(찜만 PC 가 보내 준다)
 // 지난 물건의 결과: 카드 배지·오른쪽 두 줄. PC 가 목록에서 내려간 물건을 하루 한 번 확인해 붙인다
 function resultOf(x) {
@@ -505,14 +509,14 @@ function visible(past) {
   var out = DATA.items.filter(function (x) {
     if (st.tab === "fav" && !st.favs[x.id]) return false;
     if (isPast(x) !== !!past) return false;   // 지난 물건은 찜 탭 아래 '지난 찜' 에만
-    if (st.tab === "sin" && !isSin(x)) return false;
+    if (st.tab === "sin" && !inSin(x)) return false;
     if (f.on && st.tab !== "fav" && !filterOk(x, f)) return false;
     var hay = (x.address + " " + x.case_no + " " + x.court + " " + (x.memo || "")).toLowerCase();
     for (var i = 0; i < words.length; i++) if (hay.indexOf(words[i].toLowerCase()) < 0) return false;
     return true;
   });
   var key, desc = false;
-  if (byPosted()) { key = function (x) { return x.first_seen || ""; }; desc = true; }
+  if (byPosted()) { key = postedOf; desc = true; }
   else key = { date: function (x) { return x.sale_date || "9"; },
                price_asc: function (x) { return x.min_bid; },
                price_desc: function (x) { return x.min_bid; },
@@ -532,7 +536,9 @@ function dongOfAny(addr) {
 function badgesOf(x, withDay) {
   var b = "";
   if (withDay && (st.sort !== "date" || byPosted())) { var dl = dayLabel(x.sale_date); b += '<span class="b dd">' + dl.dd + '</span>'; }
-  if (isSin(x)) b += '<span class="b new">신건' + (x.first_seen ? " " + md(x.first_seen) : "") + '</span>';
+  if (x.resched) b += '<span class="b re">새 기일' + (x.resched_on ? " " + md(x.resched_on) : "") + '</span>' +
+    (x.fail ? '<span class="b fail">유찰' + x.fail + '</span>' : "");
+  else if (isSin(x)) b += '<span class="b new">신건' + (x.first_seen ? " " + md(x.first_seen) : "") + '</span>';
   else b += '<span class="b fail">유찰' + x.fail + '</span>';
   if (x.r_level) b += '<span class="b r-' + esc(x.r_level) + '">' + esc(x.r_level) + '</span>';
   return b;
@@ -566,7 +572,8 @@ function detail(x) {
   var s = document.getElementById("sheet");
   s.innerHTML = '<div class="detail"><h2>' + esc(aptName(x.address)) + '</h2>' +
     '<div class="addr">' + esc(x.address) + '<br>' + esc(x.court) + " " + esc(x.case_no) + " · 매각기일 " + dl.text + " " + dl.dd +
-      (isSin(x) && x.first_seen ? "<br>신건 · " + dateText(x.first_seen) + " 등록" : "") + '</div>' +
+      (x.resched ? "<br>새 기일 · " + (x.resched_on ? dateText(x.resched_on) + " 확인" : "") + " (공고 전, 법원 목록엔 아직 없음)" :
+       isSin(x) && x.first_seen ? "<br>신건 · " + dateText(x.first_seen) + " 등록" : "") + '</div>' +
     '<div class="money">' +
       '<div class="m"><div class="k">최저가 · 감정 ' + eok(x.appraisal) + '</div><div class="v">' + eok(x.min_bid) + '</div></div>' +
       '<div class="m"><div class="k">최근 실거래' + (x.trade_n ? " · " + x.trade_n + "건" : "") + '</div><div class="v">' +
@@ -592,7 +599,7 @@ function render() {
   DATA.items.forEach(function (x) {
     var base = !f.on || filterOk(x, f);
     if (base && !isPast(x)) counts.all++;
-    if (base && !isPast(x) && isSin(x)) counts.sin++;
+    if (base && !isPast(x) && inSin(x)) counts.sin++;
     if (st.favs[x.id]) counts.fav++;
   });
   document.querySelectorAll("#tabs button").forEach(function (b) {
@@ -603,9 +610,10 @@ function render() {
   var html = "", prev = null;
   rows.forEach(function (x) {
     if (byPosted()) {
-      if (x.first_seen !== prev) {
-        html += '<div class="day"><span>' + (x.first_seen ? dateText(x.first_seen) + " 등록" : "등록일 모름") + '</span></div>';
-        prev = x.first_seen;
+      var pd = postedOf(x);
+      if (pd !== prev) {
+        html += '<div class="day"><span>' + (pd ? dateText(pd) + " 등록·새 기일" : "등록일 모름") + '</span></div>';
+        prev = pd;
       }
     } else if (st.sort === "date" && x.sale_date !== prev) {
       var dl = dayLabel(x.sale_date);
